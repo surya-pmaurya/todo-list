@@ -5,13 +5,13 @@ export const TodoContext = createContext({
         {
             id: 1,
             todo: "React Done",
-            isComplete: false
+            completed: false
         },
     ],
-    addTodo: (todo) => { },
-    updateTodo: (id, todo) => { },
-    deleteTodo: (id) => { },
-    markAsDone: (id) => { },
+    addTodo: async () => {},
+    updateTodo: async () => {},
+    deleteTodo: async () => {},
+    markAsDone: async () => {},
 })
 
 export const useTodo = () => {
