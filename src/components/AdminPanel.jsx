@@ -28,6 +28,9 @@ function AdminPanel({ onUnauthorized, onOwnDataChanged }) {
   const [allDates, setAllDates] = useState([]);
   const [reportDate, setReportDate] = useState(today);
   const [filterUserId, setFilterUserId] = useState("all");
+  const [filterRole, setFilterRole] = useState("all");
+  const [filterTaskStatus, setFilterTaskStatus] = useState("all");
+  const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
@@ -213,8 +216,68 @@ function AdminPanel({ onUnauthorized, onOwnDataChanged }) {
     }
   };
 
-  const totalTeamTasks = reports.reduce((acc, r) => acc + r.total, 0);
-  const totalCompleted = reports.reduce((acc, r) => acc + r.completed, 0);
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+
+  const filteredReports = reports
+    .filter((report) => {
+      if (filterRole !== "all" && report.user.siteRole !== filterRole) {
+        return false;
+      }
+      return true;
+    })
+    .map((report) => {
+      const statusMatchedTodos = report.todos.filter((item) => {
+        if (filterTaskStatus === "completed") return Boolean(item.completed);
+        if (filterTaskStatus === "pending") return !item.completed;
+        if (filterTaskStatus === "assigned") return Boolean(item.assignedByName);
+        return true;
+      });
+
+      if (!normalizedQuery) {
+        return {
+          ...report,
+          filteredTodos: statusMatchedTodos,
+        };
+      }
+
+      const userMatches =
+        report.user.name.toLowerCase().includes(normalizedQuery) ||
+        report.user.siteRole.toLowerCase().includes(normalizedQuery);
+
+      const taskMatchedTodos = statusMatchedTodos.filter(
+        (item) =>
+          item.todo.toLowerCase().includes(normalizedQuery) ||
+          (item.description || "").toLowerCase().includes(normalizedQuery)
+      );
+
+      return {
+        ...report,
+        filteredTodos: userMatches ? statusMatchedTodos : taskMatchedTodos,
+        _hasMatch: userMatches || taskMatchedTodos.length > 0,
+      };
+    })
+    .filter((report) => {
+      if (normalizedQuery && !report._hasMatch) return false;
+      if (filterTaskStatus !== "all" && report.filteredTodos.length === 0) return false;
+      return true;
+    });
+
+  const usersForFilterDropdown =
+    filterRole === "all"
+      ? users
+      : users.filter((u) => u.siteRole === filterRole);
+
+  const hasActiveFilters =
+    Boolean(normalizedQuery) ||
+    filterRole !== "all" ||
+    filterUserId !== "all" ||
+    filterTaskStatus !== "all";
+
+  const totalTeamTasks = filteredReports.reduce((acc, r) => acc + r.filteredTodos.length, 0);
+  const totalCompleted = filteredReports.reduce(
+    (acc, r) => acc + r.filteredTodos.filter((t) => t.completed).length,
+    0
+  );
   const totalPending = totalTeamTasks - totalCompleted;
 
   return (
@@ -375,7 +438,7 @@ function AdminPanel({ onUnauthorized, onOwnDataChanged }) {
                 >
                   {users.map((u) => (
                     <option key={u.id} value={u.id}>
-                      {u.name} · {u.siteRole} ({u.email})
+                      {u.name} · {u.siteRole}
                     </option>
                   ))}
                 </select>
@@ -442,7 +505,7 @@ function AdminPanel({ onUnauthorized, onOwnDataChanged }) {
 
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-lg bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 px-2.5 py-1 text-xs text-slate-600 dark:text-slate-300">
-              Users: <strong className="text-slate-900 dark:text-white">{reports.length}</strong>
+              Users: <strong className="text-slate-900 dark:text-white">{filteredReports.length}</strong>
             </span>
             <span className="rounded-lg bg-emerald-100 dark:bg-emerald-500/10 border border-emerald-300 dark:border-emerald-400/25 px-2.5 py-1 text-xs text-emerald-700 dark:text-emerald-300">
               Done: <strong>{totalCompleted}</strong>
@@ -453,72 +516,161 @@ function AdminPanel({ onUnauthorized, onOwnDataChanged }) {
           </div>
         </div>
 
-        {/* Report Filters */}
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-300 dark:border-white/10 bg-slate-100 dark:bg-slate-950/50 p-3">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setReportDate((d) => shiftIsoDate(d, -1))}
-              className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-white/10 border border-slate-200 dark:border-transparent hover:bg-slate-100 dark:hover:bg-white/20 text-sm transition cursor-pointer"
-              title="Previous day"
-            >
-              ←
-            </button>
-            <input
-              type="date"
-              value={reportDate}
-              onChange={(e) => {
-                if (e.target.value) setReportDate(e.target.value);
-              }}
-              className="rounded-lg bg-white dark:bg-white/10 border border-slate-300 dark:border-white/15 px-3 py-1.5 text-sm text-slate-900 dark:text-white outline-none dark:[color-scheme:dark]"
-            />
-            <button
-              type="button"
-              onClick={() => setReportDate((d) => shiftIsoDate(d, 1))}
-              className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-white/10 border border-slate-200 dark:border-transparent hover:bg-slate-100 dark:hover:bg-white/20 text-sm transition cursor-pointer"
-              title="Next day"
-            >
-              →
-            </button>
-            {reportDate !== today && (
+        {/* Report Date, Search & Filters (Post-wise, User-wise, Task-wise) */}
+        <div className="mb-4 space-y-3 rounded-xl border border-slate-300 dark:border-white/10 bg-slate-100 dark:bg-slate-950/50 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setReportDate(today)}
-                className="px-3 py-1.5 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-xs font-semibold text-white transition cursor-pointer"
+                onClick={() => setReportDate((d) => shiftIsoDate(d, -1))}
+                className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-white/10 border border-slate-200 dark:border-transparent hover:bg-slate-100 dark:hover:bg-white/20 text-sm transition cursor-pointer"
+                title="Previous day"
               >
-                Today
+                ←
+              </button>
+              <input
+                type="date"
+                value={reportDate}
+                onChange={(e) => {
+                  if (e.target.value) setReportDate(e.target.value);
+                }}
+                className="rounded-lg bg-white dark:bg-white/10 border border-slate-300 dark:border-white/15 px-3 py-1.5 text-sm text-slate-900 dark:text-white outline-none dark:[color-scheme:dark]"
+              />
+              <button
+                type="button"
+                onClick={() => setReportDate((d) => shiftIsoDate(d, 1))}
+                className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-white/10 border border-slate-200 dark:border-transparent hover:bg-slate-100 dark:hover:bg-white/20 text-sm transition cursor-pointer"
+                title="Next day"
+              >
+                →
+              </button>
+              {reportDate !== today && (
+                <button
+                  type="button"
+                  onClick={() => setReportDate(today)}
+                  className="px-3 py-1.5 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-xs font-semibold text-white transition cursor-pointer"
+                >
+                  Today
+                </button>
+              )}
+            </div>
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery("");
+                  setFilterRole("all");
+                  setFilterUserId("all");
+                  setFilterTaskStatus("all");
+                }}
+                className="rounded-lg border border-slate-300 dark:border-white/15 bg-white dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/20 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 transition cursor-pointer"
+              >
+                Clear Filters
               </button>
             )}
           </div>
 
-          <select
-            value={filterUserId}
-            onChange={(e) => setFilterUserId(e.target.value)}
-            className="rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-white/15 px-3 py-1.5 text-xs text-slate-900 dark:text-white outline-none dark:[color-scheme:dark]"
-          >
-            <option value="all">All Site Users ({users.length})</option>
-            {users.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name} ({u.siteRole})
+          {/* Search + Post / User / Task Filters */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <div className="relative">
+              <svg
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+              <input
+                type="search"
+                placeholder="Search user, post, or task..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-white/15 pl-8 pr-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 outline-none focus:border-indigo-500"
+              />
+            </div>
+
+            <select
+              aria-label="Filter by post"
+              value={filterRole}
+              onChange={(e) => {
+                const nextRole = e.target.value;
+                setFilterRole(nextRole);
+                if (
+                  nextRole !== "all" &&
+                  filterUserId !== "all" &&
+                  !users.some(
+                    (u) =>
+                      String(u.id) === String(filterUserId) &&
+                      u.siteRole === nextRole
+                  )
+                ) {
+                  setFilterUserId("all");
+                }
+              }}
+              className="rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-white/15 px-3 py-1.5 text-xs text-slate-900 dark:text-white outline-none dark:[color-scheme:dark]"
+            >
+              <option value="all">All Posts</option>
+              {CONSTRUCTION_SITE_ROLES.map((role) => (
+                <option key={role} value={role}>
+                  {role}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Filter by user"
+              value={filterUserId}
+              onChange={(e) => setFilterUserId(e.target.value)}
+              className="rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-white/15 px-3 py-1.5 text-xs text-slate-900 dark:text-white outline-none dark:[color-scheme:dark]"
+            >
+              <option value="all">
+                All Users ({usersForFilterDropdown.length})
               </option>
-            ))}
-          </select>
+              {usersForFilterDropdown.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.name} ({u.siteRole})
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Filter by task status"
+              value={filterTaskStatus}
+              onChange={(e) => setFilterTaskStatus(e.target.value)}
+              className="rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-white/15 px-3 py-1.5 text-xs text-slate-900 dark:text-white outline-none dark:[color-scheme:dark]"
+            >
+              <option value="all">All Tasks</option>
+              <option value="completed">Completed Tasks</option>
+              <option value="pending">Pending Tasks</option>
+              <option value="assigned">Assigned by Admin</option>
+            </select>
+          </div>
         </div>
 
         {loading ? (
           <p className="text-center text-slate-500 dark:text-slate-400 py-8 text-sm">
             Loading site users daily reports...
           </p>
-        ) : reports.length === 0 ? (
+        ) : filteredReports.length === 0 ? (
           <p className="text-center text-slate-500 dark:text-slate-400 py-8 text-sm">
-            No site user accounts yet.
+            {reports.length === 0
+              ? "No site user accounts yet."
+              : "No matching reports found for the selected filters."}
           </p>
         ) : (
           <div className="space-y-4">
-            {reports.map((report) => {
+            {filteredReports.map((report) => {
+              const visibleTodos = report.filteredTodos;
+              const visibleCompleted = visibleTodos.filter((t) => t.completed).length;
               const pct =
-                report.total > 0
-                  ? Math.round((report.completed / report.total) * 100)
+                visibleTodos.length > 0
+                  ? Math.round((visibleCompleted / visibleTodos.length) * 100)
                   : 0;
               return (
                 <div
@@ -546,7 +698,7 @@ function AdminPanel({ onUnauthorized, onOwnDataChanged }) {
                     <div className="flex items-center gap-3">
                       <div className="text-right">
                         <span className="text-xs font-medium text-slate-700 dark:text-slate-200">
-                          {report.completed}/{report.total} done ({pct}%)
+                          {visibleCompleted}/{visibleTodos.length} done ({pct}%)
                         </span>
                         <div className="mt-1 h-1.5 w-28 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-950/70">
                           <div
@@ -566,13 +718,13 @@ function AdminPanel({ onUnauthorized, onOwnDataChanged }) {
                     </div>
                   </div>
 
-                  {report.todos.length === 0 ? (
+                  {visibleTodos.length === 0 ? (
                     <p className="text-xs text-slate-500 italic">
                       No tasks recorded for {formatShortDate(reportDate)}.
                     </p>
                   ) : (
                     <div className="space-y-2.5">
-                      {report.todos.map((item) => (
+                      {visibleTodos.map((item) => (
                         <div
                           key={item.id}
                           className={`flex items-start justify-between gap-3 rounded-lg border border-l-4 px-3 py-2.5 text-xs shadow-xs ${

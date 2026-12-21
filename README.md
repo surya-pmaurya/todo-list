@@ -5,7 +5,7 @@ A full-stack **Daily Todo Tracker** built with **React**, **Vite**, **Tailwind C
 ## Features
 
 - **Default Admin Accounts (Accountant):** Two default admin accounts are seeded in SQLite automatically (`shyamrareinfra@gmail.com` — Shyam Maurya, and `suryarareinfra@gmail.com` — Surya Maurya, password `Admin@123`, role `Accountant`). Admins can view every user's daily reports by date and assign tasks to any team member.
-- **Role-Based Site User Registration & Isolation:** New sign-ups are always created as standard `user` accounts with a construction site role (`Operator`, `Supervisor`, `Engineer`, `Site Engineer`, `Foreman`, `Safety Officer`, `Surveyor`, `Storekeeper`, `Technician`, `Helper`). Regular users can only view and manage their own tasks (including tasks assigned to them by an admin).
+- **Role-Based Site User Registration & Isolation:** New sign-ups are always created as standard `user` accounts with a construction site role (`Operator`, `Supervisor`, `Engineer`, `Site Engineer`, `Foreman`, `Safety Officer`, `Surveyor`, `Storekeeper`, `Technician`, `Electrician`, `Helper`). Regular users can only view and manage their own tasks (including tasks assigned to them by an admin).
 - **Daily-Wise Saving, Descriptions & History:** Todos support optional task descriptions and are saved by date (`YYYY-MM-DD`). Pick any date with the calendar selector, step through days with Previous/Next/Today buttons, or click any date in **Saved Dates History** to inspect past tasks.
 - **Persistent SQLite Storage:** Ready to run locally or deploy online as a single Node.js web service.
 

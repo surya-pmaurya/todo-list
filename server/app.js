@@ -191,6 +191,10 @@ export function createApp(db, options = {}) {
     res.json({ status: "ok", database: "sqlite" });
   });
 
+  app.get("/api/roles", (_req, res) => {
+    res.json({ roles: db.listSiteRoles() });
+  });
+
   // Auth routes
   app.post("/api/auth/register", (req, res) => {
     const parsed = parseCreateUserBody(req.body);

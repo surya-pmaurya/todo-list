@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
 import {
+  CONSTRUCTION_SITE_ROLES,
   SESSION_TTL_DAYS,
   generateSessionToken,
   getTodayIsoDate,
@@ -143,6 +144,12 @@ export function createTodoDatabase(dbPath = process.env.DATABASE_PATH || DEFAULT
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
+    CREATE TABLE IF NOT EXISTS site_roles (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL UNIQUE,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
     CREATE TABLE IF NOT EXISTS todos (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -184,6 +191,16 @@ export function createTodoDatabase(dbPath = process.env.DATABASE_PATH || DEFAULT
     "SELECT id, name, email, mobile, photo_url, account_type, site_role, created_at FROM users WHERE account_type = 'user' ORDER BY name COLLATE NOCASE ASC"
   );
   const deleteUserStmt = db.prepare("DELETE FROM users WHERE id = ?");
+  const insertSiteRoleStmt = db.prepare(
+    "INSERT OR IGNORE INTO site_roles (name) VALUES (?)"
+  );
+  const listSiteRolesStmt = db.prepare(
+    "SELECT name FROM site_roles ORDER BY id ASC"
+  );
+
+  for (const roleName of CONSTRUCTION_SITE_ROLES) {
+    insertSiteRoleStmt.run(roleName);
+  }
 
   // Seed default admin accounts idempotently
   for (const admin of DEFAULT_ADMINS) {
@@ -326,6 +343,10 @@ export function createTodoDatabase(dbPath = process.env.DATABASE_PATH || DEFAULT
 
     listUsers() {
       return listNonAdminUsersStmt.all().map(mapUserRow);
+    },
+
+    listSiteRoles() {
+      return listSiteRolesStmt.all().map((r) => r.name);
     },
 
     deleteUser(id) {
