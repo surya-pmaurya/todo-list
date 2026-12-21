@@ -65,9 +65,11 @@ function AuthForm({ onAuthenticated }) {
       </div>
 
       <div className="animate-fade-slide relative w-full max-w-md rounded-2xl border border-slate-200 dark:border-white/10 bg-white/90 dark:bg-slate-900/75 backdrop-blur-xl p-7 shadow-2xl">
-        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-500 text-2xl text-white shadow-lg shadow-indigo-500/20">
-          ✓
-        </div>
+        <img
+          src="/app-icon.png"
+          alt="Daily Todo Tracker"
+          className="mx-auto mb-3 h-14 w-14 rounded-2xl shadow-lg shadow-purple-500/20"
+        />
         <h1 className="text-2xl font-bold text-center tracking-tight">
           Daily Todo Tracker
         </h1>
