@@ -85,12 +85,23 @@ Because SQLite stores data in a file on disk, **mount a persistent disk/volume**
 | `DATABASE_PATH` | `./data/todos.db` | Path to the SQLite database file |
 | `CORS_ORIGIN` | *(same-origin)* | Optional comma-separated origins if frontend is hosted separately |
 
-### Option 1: Render (using `render.yaml`)
+### Option 1: Railway (Recommended — using `railway.toml` & `Dockerfile`)
+1. Push this repository to GitHub.
+2. On [Railway](https://railway.com), click **New Project → Deploy from GitHub repo** and select `todo-list`.
+   (`railway.toml` automatically configures the `Dockerfile` build and `/api/health` healthcheck.)
+3. In your Railway service, open **Volumes** (or canvas → **Add Volume**) and mount a volume at:
+   ```text
+   /app/data
+   ```
+   *(The `Dockerfile` already sets `DATABASE_PATH=/app/data/todos.db`.)*
+4. Go to **Settings → Networking → Generate Domain** to get your live HTTPS URL.
+
+### Option 2: Render (using `render.yaml`)
 1. Push this repository to GitHub/GitLab.
 2. Create a **New Blueprint** in Render and select the repo (uses `render.yaml`, which mounts a persistent disk at `/var/data` with `DATABASE_PATH=/var/data/todos.db`).
    *(Note: Render persistent disks require a paid instance tier.)*
 
-### Option 2: Railway / Fly.io / Docker Host
-1. Deploy using the included `Dockerfile` (or Build Command: `npm ci && npm run build`, Start Command: `npm start`).
+### Option 3: Fly.io / Any Docker Host
+1. Deploy using the included `Dockerfile`.
 2. Attach a persistent volume mounted at `/app/data`.
 3. Set `DATABASE_PATH=/app/data/todos.db`.
