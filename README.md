@@ -5,7 +5,7 @@ A full-stack **Daily Todo Tracker** built with **React**, **Vite**, **Tailwind C
 ## Features
 
 - **Default Admin Accounts (Accountant):** Two default admin accounts are seeded in SQLite automatically (`shyamrareinfra@gmail.com` — Shyam Maurya, and `suryarareinfra@gmail.com` — Surya Maurya, password `Admin@123`, role `Accountant`). Admins can view every user's daily reports by date and assign tasks to any team member.
-- **Role-Based Site User Registration & Isolation:** New sign-ups are always created as standard `user` accounts with a construction site role (`Operator`, `Supervisor`, `Engineer`, `Site Engineer`, `Foreman`, `Safety Officer`, `Surveyor`, `Storekeeper`, `Technician`, `Helper`). Regular users can only view and manage their own tasks (including tasks assigned to them by an admin).
+- **Role-Based Site User Registration & Isolation:** New sign-ups are always created as standard `user` accounts with a construction site role (`Operator`, `Supervisor`, `Engineer`, `Site Engineer`, `Foreman`, `Safety Officer`, `Surveyor`, `Storekeeper`, `Technician`, `Electrician`, `Helper`). Regular users can only view and manage their own tasks (including tasks assigned to them by an admin).
 - **Daily-Wise Saving, Descriptions & History:** Todos support optional task descriptions and are saved by date (`YYYY-MM-DD`). Pick any date with the calendar selector, step through days with Previous/Next/Today buttons, or click any date in **Saved Dates History** to inspect past tasks.
 - **Persistent SQLite Storage:** Ready to run locally or deploy online as a single Node.js web service.
 
@@ -85,12 +85,23 @@ Because SQLite stores data in a file on disk, **mount a persistent disk/volume**
 | `DATABASE_PATH` | `./data/todos.db` | Path to the SQLite database file |
 | `CORS_ORIGIN` | *(same-origin)* | Optional comma-separated origins if frontend is hosted separately |
 
-### Option 1: Render (using `render.yaml`)
+### Option 1: Railway (Recommended — using `railway.toml` & `Dockerfile`)
+1. Push this repository to GitHub.
+2. On [Railway](https://railway.com), click **New Project → Deploy from GitHub repo** and select `todo-list`.
+   (`railway.toml` automatically configures the `Dockerfile` build and `/api/health` healthcheck.)
+3. In your Railway service, open **Volumes** (or canvas → **Add Volume**) and mount a volume at:
+   ```text
+   /app/data
+   ```
+   *(The `Dockerfile` already sets `DATABASE_PATH=/app/data/todos.db`.)*
+4. Go to **Settings → Networking → Generate Domain** to get your live HTTPS URL.
+
+### Option 2: Render (using `render.yaml`)
 1. Push this repository to GitHub/GitLab.
 2. Create a **New Blueprint** in Render and select the repo (uses `render.yaml`, which mounts a persistent disk at `/var/data` with `DATABASE_PATH=/var/data/todos.db`).
    *(Note: Render persistent disks require a paid instance tier.)*
 
-### Option 2: Railway / Fly.io / Docker Host
-1. Deploy using the included `Dockerfile` (or Build Command: `npm ci && npm run build`, Start Command: `npm start`).
+### Option 3: Fly.io / Any Docker Host
+1. Deploy using the included `Dockerfile`.
 2. Attach a persistent volume mounted at `/app/data`.
 3. Set `DATABASE_PATH=/app/data/todos.db`.

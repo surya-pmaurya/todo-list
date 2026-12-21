@@ -321,11 +321,18 @@ describe("Todo API with Roles, Default Admins, Task Assignment, and Daily Histor
         email: "charlie@example.com",
         mobile: "9876501234",
         password: "password123",
-        siteRole: "Site Engineer",
+        siteRole: "Electrician",
       }),
     });
     assert.equal(regRes.status, 201);
+    const charlieBody = await regRes.json();
+    assert.equal(charlieBody.user.siteRole, "Electrician");
     const cookie = extractCookie(regRes);
+
+    const rolesRes = await fetch(`${baseUrl}/api/roles`);
+    assert.equal(rolesRes.status, 200);
+    const rolesBody = await rolesRes.json();
+    assert.ok(rolesBody.roles.includes("Electrician"));
 
     const badProfileMobile = await fetch(`${baseUrl}/api/auth/me`, {
       method: "PATCH",

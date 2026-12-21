@@ -8,5 +8,6 @@ export const CONSTRUCTION_SITE_ROLES = [
   "Surveyor",
   "Storekeeper",
   "Technician",
+  "Electrician",
   "Helper",
 ];

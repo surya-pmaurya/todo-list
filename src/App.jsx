@@ -277,9 +277,32 @@ function App() {
         <div className="relative w-full max-w-3xl mx-auto space-y-5">
           {/* Welcome Banner + Responsive Nav */}
           <div className="animate-fade-slide rounded-2xl border border-indigo-300 dark:border-indigo-400/20 bg-gradient-to-r from-indigo-100/90 via-white to-emerald-100/90 dark:from-indigo-500/20 dark:via-slate-900/80 dark:to-emerald-500/20 backdrop-blur-xl p-5 shadow-lg shadow-slate-300/60 dark:shadow-xl">
-            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-3.5">
-              {/* Mobile Top Row: Menu Button (left) & Profile Image (right) | Desktop: Profile Image (left) */}
-              <div className="flex items-center justify-between sm:block shrink-0">
+            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4">
+              {/* Greeting & Role Badge (below top row on mobile, left side on desktop) */}
+              <div className="order-2 sm:order-1 min-w-0 flex-1 text-left">
+                <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                  <span
+                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium border ${
+                      isAdmin
+                        ? "bg-amber-100 border-amber-300 text-amber-800 dark:bg-amber-500/20 dark:border-amber-400/40 dark:text-amber-200"
+                        : "bg-cyan-100 border-cyan-300 text-cyan-800 dark:bg-cyan-500/15 dark:border-cyan-400/30 dark:text-cyan-200"
+                    }`}
+                  >
+                    {isAdmin ? `Admin · ${user.siteRole}` : user.siteRole}
+                  </span>
+                </div>
+                <h1 className="text-xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white break-words">
+                  Welcome, {user.name}!
+                </h1>
+                <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                  {todos.length > 0 && completedCount === todos.length
+                    ? "How is your day going? All tasks for this day are done! 🎉"
+                    : "How is your day going? Let's organize your tasks step by step."}
+                </p>
+              </div>
+
+              {/* Mobile: Menu (left) & Profile Image (right) | Desktop: Actions + Profile Image (right) */}
+              <div className="order-1 sm:order-2 flex items-center justify-between sm:justify-end gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen((prev) => !prev)}
@@ -300,64 +323,41 @@ function App() {
                   )}
                 </button>
 
+                {/* Desktop Action Bar */}
+                <div className="hidden sm:flex items-center gap-2">
+                  <ThemeToggle />
+                  <button
+                    type="button"
+                    onClick={() => setProfileOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-white/15 bg-white/80 dark:bg-white/10 hover:bg-slate-100 dark:hover:bg-white/20 px-3 py-2 text-xs font-medium text-slate-800 dark:text-white transition cursor-pointer"
+                  >
+                    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                      <circle cx="12" cy="7" r="4" />
+                    </svg>
+                    <span>Profile</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-white/15 bg-white/80 dark:bg-white/10 hover:bg-slate-100 dark:hover:bg-white/20 px-3 py-2 text-xs font-medium text-slate-800 dark:text-white transition cursor-pointer"
+                  >
+                    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                      <polyline points="16 17 21 12 16 7" />
+                      <line x1="21" y1="12" x2="9" y2="12" />
+                    </svg>
+                    <span>Logout</span>
+                  </button>
+                </div>
+
                 <button
                   type="button"
                   onClick={() => setProfileOpen(true)}
                   title="Open Profile"
                   className="cursor-pointer rounded-full focus:outline-none focus:ring-2 focus:ring-indigo-400 shrink-0"
                 >
-                  <UserAvatar user={user} sizeClass="h-12 w-12 text-sm" />
-                </button>
-              </div>
-
-              {/* Greeting & Role Badge */}
-              <div className="min-w-0 flex-1 text-left">
-                <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                  <span
-                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium border ${
-                      isAdmin
-                        ? "bg-amber-100 border-amber-300 text-amber-800 dark:bg-amber-500/20 dark:border-amber-400/40 dark:text-amber-200"
-                        : "bg-cyan-100 border-cyan-300 text-cyan-800 dark:bg-cyan-500/15 dark:border-cyan-400/30 dark:text-cyan-200"
-                    }`}
-                  >
-                    {isAdmin ? `Admin · ${user.siteRole}` : user.siteRole}
-                  </span>
-                </div>
-                <h1 className="text-xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white break-words">
-                  Welcome, {user.name}! 😊
-                </h1>
-                <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-                  {todos.length > 0 && completedCount === todos.length
-                    ? "How is your day going? All tasks for this day are done! 🎉"
-                    : "How is your day going? Let's organize your tasks step by step."}
-                </p>
-              </div>
-
-              {/* Desktop Action Bar */}
-              <div className="hidden sm:flex items-center gap-2 shrink-0">
-                <ThemeToggle />
-                <button
-                  type="button"
-                  onClick={() => setProfileOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-white/15 bg-white/80 dark:bg-white/10 hover:bg-slate-100 dark:hover:bg-white/20 px-3 py-2 text-xs font-medium text-slate-800 dark:text-white transition cursor-pointer"
-                >
-                  <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-                    <circle cx="12" cy="7" r="4" />
-                  </svg>
-                  <span>Profile</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-white/15 bg-white/80 dark:bg-white/10 hover:bg-slate-100 dark:hover:bg-white/20 px-3 py-2 text-xs font-medium text-slate-800 dark:text-white transition cursor-pointer"
-                >
-                  <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                    <polyline points="16 17 21 12 16 7" />
-                    <line x1="21" y1="12" x2="9" y2="12" />
-                  </svg>
-                  <span>Logout</span>
+                  <UserAvatar user={user} sizeClass="h-11 w-11 sm:h-12 sm:w-12 text-sm" />
                 </button>
               </div>
             </div>
@@ -595,7 +595,7 @@ function App() {
                           onClick={() => setSelectedDate(entry.date)}
                           className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs border transition cursor-pointer ${
                             isActive
-                              ? "bg-indigo-100 border-indigo-400 text-indigo-900 dark:bg-gradient-to-r dark:from-indigo-500/30 dark:to-emerald-500/30 dark:border-indigo-400/60 dark:text-white font-semibold shadow-sm"
+                              ? "bg-indigo-100 border-indigo-400 text-indigo-900 dark:bg-slate-900 dark:bg-gradient-to-r dark:from-indigo-500/30 dark:to-emerald-500/30 dark:border-indigo-400/60 dark:text-white font-semibold shadow-sm"
                               : allDone
                               ? "bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:border-emerald-400/30 dark:text-emerald-300 dark:hover:bg-emerald-500/20"
                               : "bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200 dark:bg-white/[0.04] dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/[0.09]"
